@@ -2,7 +2,6 @@
 
 package com.example.cartly.presentation.createaccount
 
-import android.R.attr.label
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -72,16 +71,21 @@ import com.example.cartly.presentation.core.InputField
 import com.example.cartly.presentation.core.LabeledDivider
 import com.example.cartly.presentation.core.StrengthPasswordLabel
 
+//state result
+//http handling with snackbar
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CreateAccountScreen(
-    viewModel: CreateAccountViewModel = hiltViewModel()
+    viewModel: CreateAccountViewModel,
+    onGoBack: () -> Unit,
+    onLoginClick: () -> Unit,
+    onBeginClick: () -> Unit,
 ) {
     val uiState by viewModel.state.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {
-            CreateAccountTopBar(modifier = Modifier)
+            CreateAccountTopBar(modifier = Modifier, onGoBack = onGoBack)
         },
         content = { paddingValues ->
             CreateAccountContentScreen(
@@ -94,6 +98,8 @@ internal fun CreateAccountScreen(
                 onEmailInputCheck = { viewModel.validateEmptyEmailField() },
                 onPasswordRepeatableCheck = { viewModel.validateRepeatPassword(it) },
                 onPasswordCheck = { viewModel.validatePassword(it) },
+                onLoginClick = onLoginClick,
+                onBeginClick = onBeginClick
             )
         },
         containerColor = MaterialTheme.colorScheme.secondaryContainer
@@ -108,6 +114,8 @@ private fun CreateAccountContentScreen(
     onPersonalDataInputField: () -> Unit,
     onPersonalDataChange: (String) -> Unit,
     onEmailChange: (String) -> Unit,
+    onLoginClick: () -> Unit,
+    onBeginClick: () -> Unit,
     uiState: CreateAccountState,
     modifier: Modifier,
     paddingValues: PaddingValues
@@ -123,7 +131,6 @@ private fun CreateAccountContentScreen(
     val repeatPasswordInputTouched = remember { mutableStateOf(false) }
 
     LaunchedEffect(focusRequester) {
-        focusRequester.requestFocus()
         hasBeenFocused.value = true
     }
 
@@ -179,7 +186,6 @@ private fun CreateAccountContentScreen(
 
         InputField(
             modifier = Modifier
-                .focusRequester(focusRequester)
                 .onFocusChanged{ focusState ->
                     if (!focusState.isFocused && hasBeenFocused.value){
                         onPersonalDataInputField()
@@ -319,7 +325,12 @@ private fun CreateAccountContentScreen(
                     MaterialTheme.shapes.large
                 )
                 .clickable(
-                    onClick = {},
+                    onClick = {
+                        onBeginClick()
+                        // request and handle form submission
+                        // wait for response
+                        // if everything goes well display registration success screen
+                    },
                     enabled = uiState.isFormValid
                 ),
             horizontalArrangement = Arrangement.Center,
@@ -356,7 +367,7 @@ private fun CreateAccountContentScreen(
                 modifier = Modifier.clickable(
                     enabled = true,
                     onClick = {
-
+                        onLoginClick()
                     }
                 ),
                 style = MaterialTheme.typography.titleSmall,
@@ -371,7 +382,8 @@ private fun CreateAccountContentScreen(
 
 @Composable
 private fun CreateAccountTopBar(
-    modifier: Modifier
+    modifier: Modifier,
+    onGoBack: () -> Unit
 ) {
     TopAppBar(
         modifier = modifier.shadow(elevation = 4.dp),
@@ -407,7 +419,7 @@ private fun CreateAccountTopBar(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(
-                    onClick = {},
+                    onClick = onGoBack,
                     content = {
                         Icon(
                             modifier = Modifier.size(32.dp),
@@ -453,10 +465,10 @@ private fun CreateAccountScreenPreview() {
     AppTheme(
         content = {
             CreateAccountScreen(
-                viewModel = CreateAccountViewModel(
-                    savedStateHandle = SavedStateHandle(),
-                    createAccountPasswordValidation = CreateAccountPasswordValidation()
-                )
+                viewModel = createViewModelPreview(),
+                onGoBack = {},
+                onLoginClick = {},
+                onBeginClick = {},
             )
         }
     )
@@ -467,3 +479,8 @@ private fun CreateAccountScreenPreview() {
 private fun DividerPreview() {
     HorizontalDivider()
 }
+
+private fun createViewModelPreview() = CreateAccountViewModel(
+    savedStateHandle = SavedStateHandle(),
+    createAccountPasswordValidation = CreateAccountPasswordValidation()
+)

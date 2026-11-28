@@ -1,6 +1,9 @@
 package com.example.cartly
 
+import android.app.Activity
 import android.app.Application
+import android.content.Context
+import android.content.ContextWrapper
 import dagger.hilt.android.HiltAndroidApp
 
 @HiltAndroidApp

@@ -1,0 +1,15 @@
+package com.example.cartly.domain.usecase
+
+import com.example.cartly.domain.repository.AuthRepository
+import com.example.cartly.network.NetworkResult
+import javax.inject.Inject
+
+class AuthorizeUseCase @Inject constructor(
+    private val authRepository: AuthRepository
+) {
+
+    suspend operator fun invoke(): NetworkResult{
+        return authRepository.authorize()
+    }
+
+}
