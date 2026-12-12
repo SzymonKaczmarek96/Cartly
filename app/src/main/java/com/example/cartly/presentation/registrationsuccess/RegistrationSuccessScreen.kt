@@ -15,13 +15,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -31,28 +29,28 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.Key
-import androidx.compose.material.icons.outlined.MarkAsUnread
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -68,38 +66,59 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.rememberLifecycleOwner
+import androidx.lifecycle.flowWithLifecycle
 import com.example.app.ui.theme.AppTheme
 import com.example.app.ui.theme.SurfaceContainerHighestDark
 import com.example.cartly.R
+import com.example.cartly.presentation.core.Action
+import com.example.cartly.presentation.core.CustomSnackbarLayout
+import com.example.cartly.presentation.core.CustomSnackbarVisual
 import com.example.cartly.presentation.core.InputField
+import com.example.cartly.presentation.core.SnackbarType
+import com.example.cartly.presentation.core.showCustomSnackbar
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.collectLatest
 
 @Composable
 internal fun RegistrationSuccessScreen(
     viewModel: RegistrationSuccessViewModel,
     email: String = "jan.kowalski@twojadomena.pl",
-    onVerifyClick: (String) -> Unit = {},
-    onResendEmailClick: () -> Unit = {},
-    onGoToLoginClick: () -> Unit = {}
+    onGoToLoginClick: (String?, Boolean?) -> Unit,
 ) {
-
     val uiState by viewModel.state.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
 
     Scaffold(
         topBar = {
             RegistrationSuccessTopBar()
         },
+        snackbarHost = {
+            SnackbarHost(
+                hostState = snackbarHostState,
+                snackbar = { snackbarData ->
+                    val customVisual = snackbarData.visuals as? CustomSnackbarVisual
+                    CustomSnackbarLayout(
+                        message = snackbarData.visuals.message,
+                        type = customVisual?.type ?: SnackbarType.Default,
+                        onDismiss = { snackbarData.dismiss() }
+                    )
+                }
+            )
+        },
         containerColor = MaterialTheme.colorScheme.secondaryContainer
     ) { paddingValues ->
         RegistrationSuccessContent(
             email = email,
-            code = uiState.code,
+            uiState = uiState,
+            eventFlow = viewModel.event,
             paddingValues = paddingValues,
-            onCodeChange =  { viewModel.changeCode(it) },
-            onVerifyClick = onVerifyClick,
-            onResendEmailClick = onResendEmailClick,
-            onGoToLoginClick = onGoToLoginClick,
+            onCodeChange = { viewModel.changeCode(it) },
+            onVerifyClick = { viewModel.verifyCode() },
+            onResendEmailClick = { viewModel.resendCode() },
+            onGoToLoginClick = { email, verified -> onGoToLoginClick.invoke(email,verified)  },
+            snackbarHostState = snackbarHostState
         )
     }
 }
@@ -166,15 +185,45 @@ private fun RegistrationSuccessTopBar() {
 @Composable
 private fun RegistrationSuccessContent(
     email: String,
-    code: String,
+    uiState: RegistrationSuccessState,
     paddingValues: PaddingValues,
+    eventFlow: SharedFlow<Action>,
+    snackbarHostState: SnackbarHostState,
     onCodeChange: (String) -> Unit,
     onVerifyClick: (String) -> Unit,
     onResendEmailClick: () -> Unit,
-    onGoToLoginClick: () -> Unit
+    onGoToLoginClick: (String?, Boolean) -> Unit
 ) {
-    val keyboardController = LocalSoftwareKeyboardController.current
+    val lifecycleOwner = rememberLifecycleOwner()
 
+    LaunchedEffect(eventFlow, lifecycleOwner) {
+
+        eventFlow.flowWithLifecycle(
+            lifecycle = lifecycleOwner.lifecycle
+        ).collectLatest { event ->
+            when (event) {
+                is Action.SnackbarEvent -> {
+                    snackbarHostState.showCustomSnackbar(
+                        message = event.message,
+                        type = event.snackbarType,
+                        duration = event.duration,
+                        withDismissAction = event.withDismissAction
+                    )
+                }
+            }
+
+        }
+    }
+
+    LaunchedEffect(uiState.submissionResult) {
+        when {
+            uiState.submissionResult == SubmissionResult.Success -> {
+                onGoToLoginClick.invoke(email, true)
+            }
+        }
+    }
+
+    val keyboardController = LocalSoftwareKeyboardController.current
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -218,7 +267,6 @@ private fun RegistrationSuccessContent(
             )
         }
 
-        // Email Pill
         Surface(
             shape = CircleShape,
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
@@ -244,7 +292,6 @@ private fun RegistrationSuccessContent(
             }
         }
 
-        // Verification Code Input Section
         Card(
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(
@@ -257,10 +304,10 @@ private fun RegistrationSuccessContent(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 InputField(
-                    value = code,
+                    value = uiState.code,
                     onValueChange = { input ->
-                        if(input.length <= 6){
-                        onCodeChange.invoke(input)
+                        if (input.length <= 6) {
+                            onCodeChange.invoke(input)
                         }
                     },
                     label = "Kod weryfikacyjny (6 cyfr)",
@@ -273,18 +320,23 @@ private fun RegistrationSuccessContent(
                     ),
                     onDone = {
                         keyboardController?.hide()
-                        if (code.length == 6) {
-                            onVerifyClick(code)
+                        if (uiState.code.length == 6) {
+                            onVerifyClick(uiState.code)
+                            when {
+                               uiState.submissionResult == SubmissionResult.Success -> {
+                                   onGoToLoginClick.invoke(email,true)
+                               }
+                            }
                         }
                     }
                 )
-
                 Button(
                     onClick = {
                         keyboardController?.hide()
-                        onVerifyClick(code)
+                        onVerifyClick(uiState.code)
                     },
-                    enabled = code.length == 6,
+                    enabled = uiState.code.length == 6
+                            && uiState.submissionResult != SubmissionResult.Loading,
                     shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
@@ -300,23 +352,30 @@ private fun RegistrationSuccessContent(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(
-                            text = "Zatwierdź i aktywuj konto",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
+                        if(uiState.submissionResult != SubmissionResult.Loading){
+                            Text(
+                                text = "Zatwierdź i aktywuj konto",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
 
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        } else {
+                            CircularProgressIndicator(
+                                modifier = Modifier
+                                    .size(32.dp),
+                                color = MaterialTheme.colorScheme.surface
+                            )
+                        }
                     }
                 }
             }
         }
 
-        // Help Information Card
         Card(
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(
@@ -376,7 +435,6 @@ private fun RegistrationSuccessContent(
                     }
                 }
 
-                // Inner Banner
                 Surface(
                     shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
@@ -405,7 +463,6 @@ private fun RegistrationSuccessContent(
             }
         }
 
-        // Resend Code Row
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -446,9 +503,8 @@ private fun RegistrationSuccessContent(
             }
         }
 
-        // Secondary Button: Go to Login
         TextButton(
-            onClick = onGoToLoginClick,
+            onClick = { onGoToLoginClick.invoke(null,false) },
             modifier = Modifier.padding(bottom = 8.dp)
         ) {
             Text(
@@ -459,7 +515,6 @@ private fun RegistrationSuccessContent(
             )
         }
 
-        // Footer Text
         Text(
             text = "Cartly • Spokojne i zsynchronizowane zakupy domowe",
             style = MaterialTheme.typography.bodySmall,
@@ -522,11 +577,20 @@ private fun SuccessEnvelopeBadge() {
 @Preview(showBackground = true)
 @Composable
 private fun RegistrationSuccessScreenPreview() {
-    var sampleCode by remember { mutableStateOf("123456") }
+    val dummyEventFlow = remember { kotlinx.coroutines.flow.MutableSharedFlow<Action>() }
+    val snackbarHostState = remember { SnackbarHostState() }
 
     AppTheme(darkTheme = false) {
-        RegistrationSuccessScreen(
-            viewModel = RegistrationSuccessViewModel()
+        RegistrationSuccessContent(
+            email = "jan.kowalski@twojadomena.pl",
+            uiState = RegistrationSuccessState("123456"),
+            paddingValues = PaddingValues(0.dp),
+            eventFlow = dummyEventFlow,
+            snackbarHostState = snackbarHostState,
+            onCodeChange = {},
+            onVerifyClick = {},
+            onResendEmailClick = {},
+            onGoToLoginClick = { _, _ -> }
         )
     }
 }

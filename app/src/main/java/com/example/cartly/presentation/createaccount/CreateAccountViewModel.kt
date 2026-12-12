@@ -14,12 +14,12 @@ internal class CreateAccountViewModel @Inject constructor(
 ) : ViewModel() {
     private val stateKey = "account_state"
 
-    val state = savedStateHandle.getStateFlow(
+   internal val state = savedStateHandle.getStateFlow(
         key = stateKey,
         initialValue = CreateAccountState()
     )
 
-    fun validateEmptyFields() {
+    internal fun validateEmptyFields() {
         if (state.value.personalData.rawInput.isEmpty()) {
             updatePersonalDataState(isError = true, errorMessage = "Imię i nazwisko jest wymagane")
         } else {
@@ -27,13 +27,13 @@ internal class CreateAccountViewModel @Inject constructor(
         }
     }
 
-    fun validateEmptyEmailField() {
+   internal fun validateEmptyEmailField() {
         if (state.value.emailData.rawInput.isEmpty()) {
             updateEmailState(isError = true, errorMessage = "Adres e-mail jest wymagany")
         }
     }
 
-    fun changeFirstNameAndLastName(personalData: String) {
+   internal fun changeFirstNameAndLastName(personalData: String) {
         val trimmed = personalData.trim()
         val parts = trimmed.split("\\s+".toRegex(), limit = 2)
 
@@ -51,7 +51,7 @@ internal class CreateAccountViewModel @Inject constructor(
         }
     }
 
-    fun validatePassword(password: String) {
+  internal fun validatePassword(password: String) {
         val passwordRegex = Regex(
             "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[!@#$%^&*()_+\\-=\\[\\]{};':\",.<>/?]).{8,}$"
         )
@@ -70,7 +70,7 @@ internal class CreateAccountViewModel @Inject constructor(
         }
     }
 
-    fun validateEmail(email: String) {
+ internal fun validateEmail(email: String) {
         val emailRegex = Regex(
             "^[A-Za-z0-9+._%\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}$"
         )
@@ -85,7 +85,7 @@ internal class CreateAccountViewModel @Inject constructor(
         }
     }
 
-    fun validateRepeatPassword(repeatPassword: String) {
+    internal fun validateRepeatPassword(repeatPassword: String) {
         if (repeatPassword == state.value.passwordData.password && repeatPassword.isNotEmpty()) {
             updateRepeatPasswordState(
                 repeatPassword = repeatPassword,
@@ -104,7 +104,7 @@ internal class CreateAccountViewModel @Inject constructor(
         }
     }
 
-    fun checkIsFromValid(currentState: CreateAccountState): Boolean {
+    private fun checkIsFromValid(currentState: CreateAccountState): Boolean {
         return currentState.passwordData.passwordStrength != StrengthPassword.EmptyPassword
                 && currentState.repeatPasswordData.passwordMatch
                 && !currentState.emailData.isError
@@ -197,12 +197,6 @@ internal class CreateAccountViewModel @Inject constructor(
                     passwordStrength = passwordStrength
                 )
             )
-        }
-    }
-
-    private fun isLoading() {
-        updateState {
-            it.copy(submissionStatus = SubmissionStatus.Loading)
         }
     }
 

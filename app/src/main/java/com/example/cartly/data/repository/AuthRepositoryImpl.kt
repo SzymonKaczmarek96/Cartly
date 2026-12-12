@@ -1,12 +1,13 @@
-package com.example.cartly.network.repository
+package com.example.cartly.data.repository
 
 import android.util.Log
 import com.example.cartly.Security.TokenStorage
 import com.example.cartly.domain.repository.AuthRepository
-import com.example.cartly.network.AuthApiService
-import com.example.cartly.network.NetworkResult
-import com.example.cartly.network.dto.LoginRequest
-import com.example.cartly.network.dto.RefreshRequest
+import com.example.cartly.data.network.service.AuthApiService
+import com.example.cartly.data.network.NetworkResult
+import com.example.cartly.data.network.dto.LoginRequest
+import com.example.cartly.data.network.dto.RefreshRequest
+import com.example.cartly.data.network.dto.VerifyRequest
 import javax.inject.Inject
 
 class AuthRepositoryImpl @Inject constructor(
@@ -70,6 +71,28 @@ class AuthRepositoryImpl @Inject constructor(
         }
         Log.d("AuthRepositoryImpl", "Refresh failed")
         return NetworkResult.Error("Failed to refresh token")
+    }
+
+    override suspend fun verifyCode(code: String): NetworkResult {
+        val verifyRequest = VerifyRequest(code = code)
+
+       val response = try {
+           authApiService.verifyCode(verifyRequest)
+       } catch (e: Exception) {
+           Log.d("AuthRepositoryImpl", "Network error occurred: ${e.message}")
+           return NetworkResult.Error("Network error occurred: ${e.message}")
+       }
+        if(response.isSuccessful) {
+            Log.d("AuthRepositoryImpl", "Code verification successful")
+            return NetworkResult.Success(response.body())
+        }
+        Log.d("AuthRepositoryImpl", "Code verification failed")
+        return NetworkResult.Error(response.errorBody()?.string() ?: "Unknown error")
+
+    }
+
+    override suspend fun resendCode(): NetworkResult {
+        TODO("Not yet implemented")
     }
 
     private suspend fun saveToken(token: String?, refreshToken: String?) {

@@ -1,4 +1,4 @@
-package com.example.cartly.network
+package com.example.cartly.data.network
 
 import com.example.cartly.Security.TokenStorage
 import kotlinx.coroutines.runBlocking

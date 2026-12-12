@@ -3,18 +3,18 @@ package com.example.cartly.presentation.login
 import androidx.compose.material3.SnackbarDuration
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.cartly.domain.repository.AuthRepository
 import com.example.cartly.domain.usecase.AuthorizeUseCase
 import com.example.cartly.domain.usecase.LoginUseCase
-import com.example.cartly.network.NetworkResult
+import com.example.cartly.data.network.NetworkResult
+import com.example.cartly.presentation.core.Action
 import com.example.cartly.presentation.core.SnackbarType
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -29,8 +29,8 @@ class LoginViewModel @Inject constructor(
     private val _state = MutableStateFlow(LoginState())
     internal val state = _state.asStateFlow()
 
-    private val _eventFlow = MutableSharedFlow<LoginScreenAction>()
-    internal val eventFlow = _eventFlow.asSharedFlow()
+    private val _eventChannel = Channel<Action>(Channel.BUFFERED)
+    internal val eventFlow = _eventChannel.receiveAsFlow()
 
     internal fun passwordChange(password: String) {
         if (password.length < 8) {
@@ -91,14 +91,13 @@ class LoginViewModel @Inject constructor(
         }
     }
 
-    fun onClick() {
+   internal fun onLoginSubmitted() {
         updateState { currentState ->
             currentState.copy(
                 submissionStatus = SubmissionStatus.Loading
             )
         }
         viewModelScope.launch(Dispatchers.IO) {
-            delay(5000.milliseconds)
             val networkResult = loginUseCase(
                 email = state.value.emailData.email,
                 password = state.value.passwordData.password
@@ -108,8 +107,8 @@ class LoginViewModel @Inject constructor(
                     val authResult = authorizeUseCase.invoke()
                     if (authResult is NetworkResult.Success<*>) {
                         updateState { it.copy(submissionStatus = SubmissionStatus.Success) }
-                        _eventFlow.emit(
-                            LoginScreenAction.SnackbarEvent(
+                        _eventChannel.send(
+                            Action.SnackbarEvent(
                                 message = "Zalogowano pomyślnie",
                                 onDismiss = {},
                                 actionLabel = "OK",
@@ -120,8 +119,8 @@ class LoginViewModel @Inject constructor(
                         )
                     } else {
                         updateState { it.copy(submissionStatus = SubmissionStatus.Error("Błąd autoryzacji")) }
-                        _eventFlow.emit(
-                            LoginScreenAction.SnackbarEvent(
+                        _eventChannel.send(
+                            Action.SnackbarEvent(
                                 message = "Email lub hasło jest nieprawidłowe",
                                 onDismiss = {},
                                 actionLabel = "OK",
@@ -134,8 +133,8 @@ class LoginViewModel @Inject constructor(
                 }
                 is NetworkResult.Error -> {
                     updateState { it.copy(submissionStatus = SubmissionStatus.Error(networkResult.message)) }
-                    _eventFlow.emit(
-                        LoginScreenAction.SnackbarEvent(
+                    _eventChannel.send(
+                        Action.SnackbarEvent(
                             message = networkResult.message,
                             onDismiss = {},
                             actionLabel = "OK",
@@ -150,7 +149,36 @@ class LoginViewModel @Inject constructor(
                 }
             }
         }
+    }
 
+    internal fun initSuccessVerification() {
+        viewModelScope.launch(Dispatchers.Default) {
+            _eventChannel.send(
+                Action.SnackbarEvent(
+                    message = "Verifikacja przebiegła pomyślnie",
+                    onDismiss = {},
+                    actionLabel = "OK",
+                    duration = SnackbarDuration.Short,
+                    withDismissAction = true,
+                    snackbarType = SnackbarType.Success
+                )
+            )
+        }
+    }
+
+    internal fun pickUpEmailAfterSuccessRegistration(email: String?){
+        if (email == null) return
+        _state.update { currentState ->
+            val emailData = currentState.emailData
+            currentState.copy(
+                emailData = emailData.copy(
+                    isError = false,
+                    errorMessage = "",
+                    rawInput = email,
+                    email = email
+                )
+            )
+        }
     }
 
     private fun updateState(transform: (LoginState) -> LoginState) {
@@ -170,4 +198,25 @@ class LoginViewModel @Inject constructor(
                 && emailData.email.isNotEmpty()
                 && passwordData.password.isNotEmpty()
     }
+
+    fun onEvent(event: LoginViewModelEvent) {
+        when (event) {
+            is LoginViewModelEvent.EmailChange -> {
+                validateEmail(event.email)
+            }
+            is LoginViewModelEvent.PasswordChange -> {
+                passwordChange(event.password)
+            }
+            is LoginViewModelEvent.LoginSubmitted -> {
+                onLoginSubmitted()
+            }
+        }
+    }
+}
+
+sealed interface LoginViewModelEvent {
+    data class EmailChange(val email: String): LoginViewModelEvent
+    data class PasswordChange(val password: String): LoginViewModelEvent
+    data object LoginSubmitted : LoginViewModelEvent
+
 }

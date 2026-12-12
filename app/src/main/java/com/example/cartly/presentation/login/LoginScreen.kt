@@ -68,7 +68,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.rememberLifecycleOwner
@@ -76,38 +75,46 @@ import androidx.lifecycle.flowWithLifecycle
 import com.example.app.ui.theme.AppTheme
 import com.example.app.ui.theme.SurfaceContainerHighestDark
 import com.example.cartly.R
+import com.example.cartly.presentation.core.Action
 import com.example.cartly.presentation.core.CustomSnackbarLayout
 import com.example.cartly.presentation.core.CustomSnackbarVisual
 import com.example.cartly.presentation.core.InputField
 import com.example.cartly.presentation.core.SnackbarType
 import com.example.cartly.presentation.core.showCustomSnackbar
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.collectLatest
 
 @Composable
 internal fun CreateLoginScreen(
     viewModel: LoginViewModel,
-    onCreateAccountClick: () -> Unit,
-    onCloseApp: () -> Unit,
+    onAction: (LoginUiEvent) -> Unit,
+    emailFromSuccessRegistration: String?,
+    isVerified: Boolean,
 ) {
     val uiState by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) {
+        viewModel.pickUpEmailAfterSuccessRegistration(emailFromSuccessRegistration)
+        if(isVerified) {
+            viewModel.initSuccessVerification()
+        }
+    }
 
     LoginScreen(
         uiState = uiState,
-        onBackClick = onCloseApp,
-        onEmailChange = { viewModel.validateEmail(it) },
-        onPasswordChange = { viewModel.passwordChange(it) },
-        onLoginClick = { viewModel.onClick() },
-        onCreateAccountClick = onCreateAccountClick,
-        eventFlow = viewModel.eventFlow
+        onBackClick = { onAction.invoke(LoginUiEvent.CloseApp) },
+        onEmailChange = { viewModel.onEvent(LoginViewModelEvent.EmailChange(it)) },
+        onPasswordChange = { viewModel.onEvent(LoginViewModelEvent.PasswordChange(it)) },
+        onLoginClick = { viewModel.onEvent(LoginViewModelEvent.LoginSubmitted) },
+        onCreateAccountClick = { onAction.invoke(LoginUiEvent.CreateAccount) },
+        eventFlow = viewModel.eventFlow,
     )
 }
 
 @Composable
 private fun LoginScreen(
     uiState: LoginState,
-    eventFlow: SharedFlow<LoginScreenAction>,
+    eventFlow: Flow<Action>,
     onBackClick: () -> Unit = {},
     onEmailChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
@@ -129,7 +136,7 @@ private fun LoginScreen(
             )
             .collectLatest { event ->
                 when (event) {
-                    is LoginScreenAction.SnackbarEvent -> {
+                    is Action.SnackbarEvent -> {
                         snackbarHostState.showCustomSnackbar(
                             message = event.message,
                             type = event.snackbarType,
@@ -469,7 +476,7 @@ private fun LoginScreenPreview() {
             uiState = LoginState(isLoginEnabled = true),
             onEmailChange = {},
             onPasswordChange = {},
-            eventFlow = MutableSharedFlow()
+            eventFlow = MutableSharedFlow(),
         )
     }
 }

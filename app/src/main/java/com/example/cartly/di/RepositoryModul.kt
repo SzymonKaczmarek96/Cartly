@@ -1,7 +1,7 @@
 package com.example.cartly.di
 
 import com.example.cartly.domain.repository.AuthRepository
-import com.example.cartly.network.repository.AuthRepositoryImpl
+import com.example.cartly.data.repository.AuthRepositoryImpl
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn

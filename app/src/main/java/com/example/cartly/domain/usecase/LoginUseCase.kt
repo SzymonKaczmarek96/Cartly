@@ -1,7 +1,7 @@
 package com.example.cartly.domain.usecase
 
 import com.example.cartly.domain.repository.AuthRepository
-import com.example.cartly.network.NetworkResult
+import com.example.cartly.data.network.NetworkResult
 import javax.inject.Inject
 
 class LoginUseCase @Inject constructor(

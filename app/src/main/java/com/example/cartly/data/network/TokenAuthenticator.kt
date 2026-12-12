@@ -1,7 +1,7 @@
-package com.example.cartly.network
+package com.example.cartly.data.network
 
 import com.example.cartly.domain.repository.AuthRepository
-import com.example.cartly.network.dto.LoginResponse
+import com.example.cartly.data.network.dto.LoginResponse
 import jakarta.inject.Inject
 import kotlinx.coroutines.runBlocking
 import okhttp3.Authenticator

@@ -1,4 +1,4 @@
-package com.example.cartly.network
+package com.example.cartly.data.network
 
 sealed interface NetworkResult {
 

@@ -1,13 +1,8 @@
-package com.example.cartly.presentation.login
+package com.example.cartly.presentation.core
 
-import android.util.Log
 import androidx.compose.material3.SnackbarDuration
-import com.example.cartly.presentation.core.SnackbarType
 
-
-//TODO wait for refactor
-sealed interface LoginScreenAction {
-
+sealed interface Action {
     data class SnackbarEvent(
         val snackbarType: SnackbarType,
         val actionLabel: String,
@@ -15,6 +10,6 @@ sealed interface LoginScreenAction {
         val withDismissAction: Boolean,
         val message: String,
         val duration: SnackbarDuration = SnackbarDuration.Short
-    ): LoginScreenAction
+    ): Action
 
 }

@@ -1,6 +1,7 @@
-package com.example.cartly.network
+package com.example.cartly.data.network
 
 import com.example.cartly.domain.repository.AuthRepository
+import com.example.cartly.data.network.service.AuthApiService
 import com.squareup.moshi.Moshi
 import dagger.Module
 import dagger.Provides

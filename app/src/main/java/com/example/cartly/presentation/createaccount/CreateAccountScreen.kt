@@ -79,7 +79,7 @@ internal fun CreateAccountScreen(
     viewModel: CreateAccountViewModel,
     onGoBack: () -> Unit,
     onLoginClick: () -> Unit,
-    onBeginClick: () -> Unit,
+    onBeginClick: (String) -> Unit,
 ) {
     val uiState by viewModel.state.collectAsStateWithLifecycle()
 
@@ -99,7 +99,7 @@ internal fun CreateAccountScreen(
                 onPasswordRepeatableCheck = { viewModel.validateRepeatPassword(it) },
                 onPasswordCheck = { viewModel.validatePassword(it) },
                 onLoginClick = onLoginClick,
-                onBeginClick = onBeginClick
+                onBeginClick = { onBeginClick.invoke(uiState.emailData.email) }
             )
         },
         containerColor = MaterialTheme.colorScheme.secondaryContainer
@@ -115,7 +115,7 @@ private fun CreateAccountContentScreen(
     onPersonalDataChange: (String) -> Unit,
     onEmailChange: (String) -> Unit,
     onLoginClick: () -> Unit,
-    onBeginClick: () -> Unit,
+    onBeginClick: (String) -> Unit,
     uiState: CreateAccountState,
     modifier: Modifier,
     paddingValues: PaddingValues
@@ -326,7 +326,7 @@ private fun CreateAccountContentScreen(
                 )
                 .clickable(
                     onClick = {
-                        onBeginClick()
+                        onBeginClick(uiState.emailData.email)
                         // request and handle form submission
                         // wait for response
                         // if everything goes well display registration success screen

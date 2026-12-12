@@ -5,7 +5,7 @@ import kotlinx.parcelize.Parcelize
 
 internal data class RegistrationSuccessState(
     val code: String,
-    val submissionResult: SubmissionResult = SubmissionResult.Loading
+    val submissionResult: SubmissionResult = SubmissionResult.Idle
 )
 
 internal sealed interface SubmissionResult : Parcelable {

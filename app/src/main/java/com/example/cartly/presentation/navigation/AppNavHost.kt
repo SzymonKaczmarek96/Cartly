@@ -9,6 +9,7 @@ import com.example.cartly.findActivity
 import com.example.cartly.presentation.createaccount.createAccountScreen
 import com.example.cartly.presentation.createaccount.navigateToCreateAccountScreen
 import com.example.cartly.presentation.login.LoginDestination
+import com.example.cartly.presentation.login.LoginUiEvent
 import com.example.cartly.presentation.login.loginScreen
 import com.example.cartly.presentation.login.navigateToLoginScreen
 import com.example.cartly.presentation.registrationsuccess.navigateToRegistrationSuccess
@@ -22,30 +23,35 @@ fun AppNavigation(){
 
     NavHost(
         navController = navController,
-        startDestination = LoginDestination,
+        startDestination = LoginDestination(),
     ) {
+
         loginScreen(
-            onCreateAccountClick = {
-                navController.navigateToCreateAccountScreen()
+            onAction = { event ->
+                when(event) {
+                    LoginUiEvent.CloseApp -> activity?.finish()
+                    LoginUiEvent.CreateAccount -> navController.navigateToCreateAccountScreen()
+                    LoginUiEvent.Login -> {}
+                }
             },
-            onCloseApp = {
-                activity?.finish()
-            }
         )
         createAccountScreen(
             onGoBack = {
                 navController.popBackStack()
             },
             onLoginClick = {
-                navController.navigateToRegistrationSuccess()
+                navController.navigateToRegistrationSuccess(null)
             },
-            onBeginClick = {
-                navController.navigateToRegistrationSuccess()
+            onBeginClick = { userEmail ->
+                navController.navigateToRegistrationSuccess(userEmail)
             }
         )
         registrationSuccessScreen(
-            onGoToLoginClick = {
-                navController.navigateToLoginScreen()
+            onGoToLoginClick = { emailFromSuccessRegistration, isVerified ->
+                navController.navigateToLoginScreen(
+                    emailFromSuccessRegistration = emailFromSuccessRegistration,
+                    isVerified = isVerified ?: false
+                )
             }
         )
     }

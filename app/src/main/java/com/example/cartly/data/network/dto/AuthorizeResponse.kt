@@ -1,4 +1,4 @@
-package com.example.cartly.network.dto
+package com.example.cartly.data.network.dto
 
 import android.os.Parcelable
 import com.squareup.moshi.Json

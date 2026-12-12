@@ -4,24 +4,30 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
 import kotlinx.serialization.Serializable
 
 @Serializable
-data object RegistrationSuccessDestination
+data class RegistrationSuccessDestination(val email:String?)
 
 fun NavGraphBuilder.registrationSuccessScreen(
-    onGoToLoginClick: () -> Unit
+    onGoToLoginClick: (String?, Boolean?) -> Unit
 ){
-    composable<RegistrationSuccessDestination> {
+    composable<RegistrationSuccessDestination> { backStackEntry ->
         RegistrationSuccessScreen(
             viewModel = hiltViewModel(),
-            onGoToLoginClick = onGoToLoginClick
+            onGoToLoginClick = { email, verified ->
+                onGoToLoginClick(
+                    email ?: backStackEntry.toRoute<RegistrationSuccessDestination>().email,
+                    verified
+                )
+            }
         )
     }
 }
 
-fun NavController.navigateToRegistrationSuccess() {
-    navigate(RegistrationSuccessDestination){
+fun NavController.navigateToRegistrationSuccess(email: String?) {
+    navigate(RegistrationSuccessDestination(email)){
         popUpTo(graph.id)
     }
 }
