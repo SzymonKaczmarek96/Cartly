@@ -88,7 +88,7 @@ import kotlinx.coroutines.flow.collectLatest
 @Composable
 internal fun CreateLoginScreen(
     viewModel: LoginViewModel,
-    onAction: (LoginUiEvent) -> Unit,
+    onNavigate: (LoginNavEvent) -> Unit,
     emailFromSuccessRegistration: String?,
     isVerified: Boolean,
 ) {
@@ -102,11 +102,11 @@ internal fun CreateLoginScreen(
 
     LoginScreen(
         uiState = uiState,
-        onBackClick = { onAction.invoke(LoginUiEvent.CloseApp) },
+        onBackClick = { onNavigate.invoke(LoginNavEvent.CloseApp) },
         onEmailChange = { viewModel.onEvent(LoginViewModelEvent.EmailChange(it)) },
         onPasswordChange = { viewModel.onEvent(LoginViewModelEvent.PasswordChange(it)) },
         onLoginClick = { viewModel.onEvent(LoginViewModelEvent.LoginSubmitted) },
-        onCreateAccountClick = { onAction.invoke(LoginUiEvent.CreateAccount) },
+        onCreateAccountClick = { onNavigate.invoke(LoginNavEvent.CreateAccount) },
         eventFlow = viewModel.eventFlow,
     )
 }

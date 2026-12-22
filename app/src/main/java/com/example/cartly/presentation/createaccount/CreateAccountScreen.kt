@@ -5,6 +5,7 @@ package com.example.cartly.presentation.createaccount
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
@@ -28,8 +29,8 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,15 +44,17 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -61,8 +64,6 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.app.ui.theme.AppTheme
 import com.example.app.ui.theme.SurfaceContainerHighestDark
@@ -70,40 +71,101 @@ import com.example.cartly.R
 import com.example.cartly.presentation.core.InputField
 import com.example.cartly.presentation.core.LabeledDivider
 import com.example.cartly.presentation.core.StrengthPasswordLabel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 //state result
 //http handling with snackbar
+//block screen with alpha unclicable if request has been sent
+//blocking double click on the registartion button with correct state handling
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CreateAccountScreen(
     viewModel: CreateAccountViewModel,
-    onGoBack: () -> Unit,
-    onLoginClick: () -> Unit,
-    onBeginClick: (String) -> Unit,
+    onNavigate: (CreateAccountNavEvent) -> Unit,
 ) {
     val uiState by viewModel.state.collectAsStateWithLifecycle()
 
-    Scaffold(
-        topBar = {
-            CreateAccountTopBar(modifier = Modifier, onGoBack = onGoBack)
-        },
-        content = { paddingValues ->
-            CreateAccountContentScreen(
-                uiState = uiState,
-                modifier = Modifier.padding(horizontal = 4.dp),
-                paddingValues = paddingValues,
-                onPersonalDataInputField = { viewModel.validateEmptyFields() },
-                onPersonalDataChange = { viewModel.changeFirstNameAndLastName(it) },
-                onEmailChange = { viewModel.validateEmail(it) },
-                onEmailInputCheck = { viewModel.validateEmptyEmailField() },
-                onPasswordRepeatableCheck = { viewModel.validateRepeatPassword(it) },
-                onPasswordCheck = { viewModel.validatePassword(it) },
-                onLoginClick = onLoginClick,
-                onBeginClick = { onBeginClick.invoke(uiState.emailData.email) }
-            )
-        },
-        containerColor = MaterialTheme.colorScheme.secondaryContainer
+    RootView(
+        onTest = {viewModel.test()},
+        onPersonalDataInputField = { viewModel.validatePersonalDataFields() },
+        onPersonalDataChange = { viewModel.changeFirstNameAndLastName(it) },
+        onEmailChange = { viewModel.validateEmail(it) },
+        onEmailInputCheck = { viewModel.validateEmptyEmailField() },
+        onPasswordRepeatableCheck = { viewModel.validateRepeatPassword(it) },
+        onPasswordCheck = { viewModel.validatePassword(it) },
+        onNavigate = onNavigate,
+        uiState = uiState
     )
+}
+
+@Composable
+private fun RootView(
+    onTest: () -> Unit,
+    onPasswordRepeatableCheck: (String) -> Unit,
+    onPasswordCheck: (String) -> Unit,
+    onEmailInputCheck: () -> Unit,
+    onPersonalDataInputField: () -> Unit,
+    onPersonalDataChange: (String) -> Unit,
+    onEmailChange: (String) -> Unit,
+    onNavigate: (CreateAccountNavEvent) -> Unit,
+    uiState: CreateAccountState,
+) {
+
+    val scope = rememberCoroutineScope()
+
+        Box(
+            modifier = Modifier.fillMaxSize()
+        ) {
+            Scaffold(
+                topBar = {
+                    CreateAccountTopBar(
+                        modifier = Modifier,
+                        onGoBack = { onNavigate(CreateAccountNavEvent.Back) })
+                },
+                content = { paddingValues ->
+                    CreateAccountContentScreen(
+                        uiState = uiState,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                        paddingValues = paddingValues,
+                        onPersonalDataInputField = onPersonalDataInputField,
+                        onPersonalDataChange = onPersonalDataChange,
+                        onEmailChange = onEmailChange,
+                        onEmailInputCheck = onEmailInputCheck,
+                        onPasswordRepeatableCheck = onPasswordRepeatableCheck,
+                        onPasswordCheck = onPasswordCheck,
+                        onLoginClick = { onNavigate(CreateAccountNavEvent.Login) },
+                        onBeginClick = {
+                            scope.launch {
+                                onTest.invoke()
+                                delay(5000L)
+                                onNavigate(CreateAccountNavEvent.Verify(email = uiState.emailData.email))
+                            }
+                        }
+                    )
+                },
+                containerColor = MaterialTheme.colorScheme.secondaryContainer
+            )
+            if (uiState.submissionStatus == SubmissionStatus.Loading) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.5f))
+                        .pointerInput(Unit) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    awaitPointerEvent()
+                                }
+                            }
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                }
+            }
+        }
+
+
 }
 
 @Composable
@@ -186,8 +248,8 @@ private fun CreateAccountContentScreen(
 
         InputField(
             modifier = Modifier
-                .onFocusChanged{ focusState ->
-                    if (!focusState.isFocused && hasBeenFocused.value){
+                .onFocusChanged { focusState ->
+                    if (!focusState.isFocused && hasBeenFocused.value) {
                         onPersonalDataInputField()
                     }
                 },
@@ -199,7 +261,7 @@ private fun CreateAccountContentScreen(
             placeholder = "Jan Kowalski",
             leadingIcon = Icons.Outlined.Person,
             containerColor = MaterialTheme.colorScheme.surface,
-            errorText = "Imię i nazwisko jest wymagane",
+            errorText = uiState.personalData.personalDataError,
             isError = uiState.personalData.isError,
             onNext = { focusManager.moveFocus(FocusDirection.Down) },
             imeAction = ImeAction.Next
@@ -210,16 +272,16 @@ private fun CreateAccountContentScreen(
         InputField(
             modifier = Modifier
                 .onFocusChanged { focusState ->
-                    if (focusState.hasFocus ) {
+                    if (focusState.hasFocus) {
                         emailInputTouched.value = true
                     }
-                    if(emailInputTouched.value && !focusState.hasFocus) {
+                    if (emailInputTouched.value && !focusState.hasFocus) {
                         onEmailInputCheck()
                     }
                 },
             value = uiState.emailData.rawInput,
             onValueChange = {
-                if(emailInputTouched.value) {
+                if (emailInputTouched.value) {
                     onEmailChange(it)
                 }
             },
@@ -241,13 +303,14 @@ private fun CreateAccountContentScreen(
                     if (focusState.hasFocus) {
                         passwordInputTouched.value = true
                     }
-                    if(passwordInputTouched.value && !focusState.hasFocus) {
+                    if (passwordInputTouched.value && !focusState.hasFocus) {
                         onPasswordCheck(uiState.passwordData.rawInput)
                     }
                 },
             value = uiState.passwordData.rawInput,
             onValueChange = {
-                onPasswordCheck(it) },
+                onPasswordCheck(it)
+            },
             label = "Hasło",
             placeholder = "Minimum 8 znaków",
             leadingIcon = Icons.Outlined.Lock,
@@ -281,22 +344,21 @@ private fun CreateAccountContentScreen(
 
         Text(
             fontSize = 14.sp,
-            text = "Użyj min. 8 znaków, cyfry i znaku specjalnego",
+            text = "Użyj min. 8 znaków,min. jednej wielkiej litery, cyfry i znaku specjalnego",
             color = MaterialTheme.colorScheme.onSecondaryContainer
         )
 
         Spacer(modifier = Modifier.height(16.dp))
 
         InputField(
-            modifier = Modifier.
-                onFocusChanged{ focusState ->
-                    if (focusState.hasFocus) {
-                        repeatPasswordInputTouched.value = true
-                    }
-                    if(repeatPasswordInputTouched.value && !focusState.hasFocus){
-                        onPasswordRepeatableCheck(uiState.repeatPasswordData.repeatedPassword)
-                    }
-                },
+            modifier = Modifier.onFocusChanged { focusState ->
+                if (focusState.hasFocus) {
+                    repeatPasswordInputTouched.value = true
+                }
+                if (repeatPasswordInputTouched.value && !focusState.hasFocus) {
+                    onPasswordRepeatableCheck(uiState.repeatPasswordData.repeatedPassword)
+                }
+            },
             value = uiState.repeatPasswordData.repeatedPassword,
             onValueChange = {
                 onPasswordRepeatableCheck(it)
@@ -331,24 +393,30 @@ private fun CreateAccountContentScreen(
                         // wait for response
                         // if everything goes well display registration success screen
                     },
-                    enabled = uiState.isFormValid
+                    enabled = uiState.isFormValid && uiState.submissionStatus != SubmissionStatus.Loading
                 ),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.surface,
-                text = "Zarejestruj się i rozpocznij"
-            )
-            Icon(
-                modifier = Modifier
-                    .size(24.dp)
-                    .padding(4.dp),
-                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                contentDescription = "Zarejestruj się",
-                tint = MaterialTheme.colorScheme.surface
-            )
+            if (uiState.submissionStatus != SubmissionStatus.Loading) {
+                Text(
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.surface,
+                    text = "Zarejestruj się i rozpocznij"
+                )
+                Icon(
+                    modifier = Modifier
+                        .size(24.dp)
+                        .padding(4.dp),
+                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = "Zarejestruj się",
+                    tint = MaterialTheme.colorScheme.surface
+                )
+            } else {
+                CircularProgressIndicator(
+                    color = MaterialTheme.colorScheme.surface
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -464,23 +532,17 @@ private fun CreateAccountTopBar(
 private fun CreateAccountScreenPreview() {
     AppTheme(
         content = {
-            CreateAccountScreen(
-                viewModel = createViewModelPreview(),
-                onGoBack = {},
-                onLoginClick = {},
-                onBeginClick = {},
+            RootView(
+                onPasswordRepeatableCheck = {},
+                onPasswordCheck = {},
+                onEmailInputCheck = {},
+                onPersonalDataInputField = {},
+                onPersonalDataChange = {},
+                onEmailChange = {},
+                onNavigate = {},
+                onTest = {},
+                uiState = CreateAccountState(submissionStatus = SubmissionStatus.Idle)
             )
         }
     )
 }
-
-@Preview
-@Composable
-private fun DividerPreview() {
-    HorizontalDivider()
-}
-
-private fun createViewModelPreview() = CreateAccountViewModel(
-    savedStateHandle = SavedStateHandle(),
-    createAccountPasswordValidation = CreateAccountPasswordValidation()
-)

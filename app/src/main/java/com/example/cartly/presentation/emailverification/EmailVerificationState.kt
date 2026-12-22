@@ -1,11 +1,12 @@
-package com.example.cartly.presentation.registrationsuccess
+package com.example.cartly.presentation.emailverification
 
 import android.os.Parcelable
 import kotlinx.parcelize.Parcelize
 
-internal data class RegistrationSuccessState(
+internal data class EmailVerificationState(
     val code: String,
-    val submissionResult: SubmissionResult = SubmissionResult.Idle
+    val email: String,
+    val submissionResult: SubmissionResult = SubmissionResult.Idle,
 )
 
 internal sealed interface SubmissionResult : Parcelable {
@@ -20,8 +21,4 @@ internal sealed interface SubmissionResult : Parcelable {
 
     @Parcelize
     data class Error(val message: String): SubmissionResult
-
 }
-
-
-

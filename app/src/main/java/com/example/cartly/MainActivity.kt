@@ -13,7 +13,7 @@ import dagger.hilt.android.AndroidEntryPoint
 
 //create nav for all buttons in create account screen
 //create nav for all buttons in login screen
-//create configuration for registrationSuccessScreen
+//create configuration for emailVerificationScreen
 //state result create account screen
 //http handling with snackbar create account screen
 @AndroidEntryPoint

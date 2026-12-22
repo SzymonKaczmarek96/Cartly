@@ -1,29 +1,50 @@
 package com.example.cartly.presentation.createaccount
 
 import android.os.Parcelable
+import androidx.compose.material3.SnackbarDuration
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.cartly.data.network.NetworkResult
+import com.example.cartly.domain.model.User
+import com.example.cartly.domain.usecase.CreateAccountUseCase
+import com.example.cartly.presentation.core.Action
+import com.example.cartly.presentation.core.SnackbarType
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
 import kotlinx.parcelize.Parcelize
 import javax.inject.Inject
 
 @HiltViewModel
 internal class CreateAccountViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
-    private val createAccountPasswordValidation: CreateAccountPasswordValidation
+    private val createAccountPasswordValidation: CreateAccountPasswordValidation,
+    private val createAccountUseCase: CreateAccountUseCase
 ) : ViewModel() {
     private val stateKey = "account_state"
+
+    private val _createAccountEvent = Channel<Action>(Channel.BUFFERED)
+    val createAccountEvent = _createAccountEvent.receiveAsFlow()
 
    internal val state = savedStateHandle.getStateFlow(
         key = stateKey,
         initialValue = CreateAccountState()
     )
 
-    internal fun validateEmptyFields() {
-        if (state.value.personalData.rawInput.isEmpty()) {
-            updatePersonalDataState(isError = true, errorMessage = "Imię i nazwisko jest wymagane")
-        } else {
-            updatePersonalDataState(isError = false)
+    internal fun validatePersonalDataFields() {
+        when {
+            state.value.personalData.rawInput.isEmpty() -> {
+                updatePersonalDataState(isError = true, errorMessage = "Imię i nazwisko jest wymagane")
+            }
+            state.value.personalData.rawInput.length < 4 -> {
+                updatePersonalDataState(isError = true, errorMessage = "Imię i nazwisko jest za krótkie")
+            }
+            else -> {
+                updatePersonalDataState(isError = false)
+            }
         }
     }
 
@@ -35,7 +56,7 @@ internal class CreateAccountViewModel @Inject constructor(
 
    internal fun changeFirstNameAndLastName(personalData: String) {
         val trimmed = personalData.trim()
-        val parts = trimmed.split("\\s+".toRegex(), limit = 2)
+        val parts = trimmed.split("\\s+".toRegex(), limit = 3)
 
         val firstName = parts.getOrNull(0)?.lowercase() ?: ""
         val lastName = parts.getOrNull(1)?.lowercase() ?: ""
@@ -103,6 +124,45 @@ internal class CreateAccountViewModel @Inject constructor(
             )
         }
     }
+
+    fun createUser(){
+      val user = User(
+          firstName = state.value.personalData.firstName,
+          lastName = state.value.personalData.lastName,
+          password = state.value.passwordData.password,
+          email = state.value.emailData.email,
+          favoriteItemIds = setOf()
+      )
+        viewModelScope.launch(Dispatchers.IO) {
+            val result = createAccountUseCase.invoke(user)
+            when(result){
+                is NetworkResult.Error -> {
+                    _createAccountEvent.send(
+                        createErrorSnackbarEvent(result.message)
+                    )
+                }
+                is NetworkResult.Success<*> -> Unit
+            }
+        }
+    }
+
+    fun test(){
+    updateState {
+        it.copy(submissionStatus = SubmissionStatus.Loading)
+    }
+    }
+
+    private fun createErrorSnackbarEvent(message: String): Action {
+        return Action.SnackbarEvent(
+            message = message,
+            onDismiss = {},
+            actionLabel = "OK",
+            duration = SnackbarDuration.Short,
+            withDismissAction = true,
+            snackbarType = SnackbarType.Error
+        )
+    }
+
 
     private fun checkIsFromValid(currentState: CreateAccountState): Boolean {
         return currentState.passwordData.passwordStrength != StrengthPassword.EmptyPassword

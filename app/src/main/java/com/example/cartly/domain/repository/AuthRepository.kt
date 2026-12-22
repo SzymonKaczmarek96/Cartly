@@ -1,5 +1,6 @@
 package com.example.cartly.domain.repository
 
+import com.example.cartly.data.network.CreateAccountResult
 import com.example.cartly.data.network.NetworkResult
 
 interface AuthRepository {
@@ -16,4 +17,6 @@ interface AuthRepository {
     suspend fun verifyCode(code: String): NetworkResult
 
     suspend fun resendCode(): NetworkResult
+
+    suspend fun createAccount(): CreateAccountResult
 }

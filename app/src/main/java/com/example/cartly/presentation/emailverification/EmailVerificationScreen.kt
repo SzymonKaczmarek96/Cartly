@@ -1,6 +1,6 @@
 @file:OptIn(ExperimentalMaterial3Api::class)
 
-package com.example.cartly.presentation.registrationsuccess
+package com.example.cartly.presentation.emailverification
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -82,17 +82,21 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.collectLatest
 
 @Composable
-internal fun RegistrationSuccessScreen(
-    viewModel: RegistrationSuccessViewModel,
-    email: String = "jan.kowalski@twojadomena.pl",
-    onGoToLoginClick: (String?, Boolean?) -> Unit,
+internal fun EmailVerificationScreen(
+    viewModel: EmailVerificationViewModel,
+    onNavigate: (EmailVerificationNavEvent) -> Unit,
+    email: String,
 ) {
     val uiState by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
+    LaunchedEffect(email) {
+        viewModel.updateEmail(email)
+    }
+
     Scaffold(
         topBar = {
-            RegistrationSuccessTopBar()
+            EmailVerificationTopBar()
         },
         snackbarHost = {
             SnackbarHost(
@@ -109,22 +113,28 @@ internal fun RegistrationSuccessScreen(
         },
         containerColor = MaterialTheme.colorScheme.secondaryContainer
     ) { paddingValues ->
-        RegistrationSuccessContent(
-            email = email,
+        EmailVerificationContent(
             uiState = uiState,
             eventFlow = viewModel.event,
             paddingValues = paddingValues,
             onCodeChange = { viewModel.changeCode(it) },
             onVerifyClick = { viewModel.verifyCode() },
             onResendEmailClick = { viewModel.resendCode() },
-            onGoToLoginClick = { email, verified -> onGoToLoginClick.invoke(email,verified)  },
+            onGoToLoginClick = { email, verified ->
+                onNavigate.invoke(
+                    EmailVerificationNavEvent.Verify(
+                        email,
+                        verified
+                    )
+                )
+            },
             snackbarHostState = snackbarHostState
         )
     }
 }
 
 @Composable
-private fun RegistrationSuccessTopBar() {
+private fun EmailVerificationTopBar() {
     TopAppBar(
         modifier = Modifier.shadow(elevation = 4.dp),
         title = {
@@ -183,9 +193,8 @@ private fun RegistrationSuccessTopBar() {
 }
 
 @Composable
-private fun RegistrationSuccessContent(
-    email: String,
-    uiState: RegistrationSuccessState,
+private fun EmailVerificationContent(
+    uiState: EmailVerificationState,
     paddingValues: PaddingValues,
     eventFlow: SharedFlow<Action>,
     snackbarHostState: SnackbarHostState,
@@ -218,7 +227,7 @@ private fun RegistrationSuccessContent(
     LaunchedEffect(uiState.submissionResult) {
         when {
             uiState.submissionResult == SubmissionResult.Success -> {
-                onGoToLoginClick.invoke(email, true)
+                onGoToLoginClick.invoke(uiState.email, true)
             }
         }
     }
@@ -284,7 +293,7 @@ private fun RegistrationSuccessContent(
                 )
 
                 Text(
-                    text = email,
+                    text = uiState.email,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -323,9 +332,9 @@ private fun RegistrationSuccessContent(
                         if (uiState.code.length == 6) {
                             onVerifyClick(uiState.code)
                             when {
-                               uiState.submissionResult == SubmissionResult.Success -> {
-                                   onGoToLoginClick.invoke(email,true)
-                               }
+                                uiState.submissionResult == SubmissionResult.Success -> {
+                                    onGoToLoginClick.invoke(uiState.email, true)
+                                }
                             }
                         }
                     }
@@ -352,7 +361,7 @@ private fun RegistrationSuccessContent(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        if(uiState.submissionResult != SubmissionResult.Loading){
+                        if (uiState.submissionResult != SubmissionResult.Loading) {
                             Text(
                                 text = "Zatwierdź i aktywuj konto",
                                 style = MaterialTheme.typography.titleMedium,
@@ -504,7 +513,7 @@ private fun RegistrationSuccessContent(
         }
 
         TextButton(
-            onClick = { onGoToLoginClick.invoke(null,false) },
+            onClick = { onGoToLoginClick.invoke(null, false) },
             modifier = Modifier.padding(bottom = 8.dp)
         ) {
             Text(
@@ -576,14 +585,13 @@ private fun SuccessEnvelopeBadge() {
 
 @Preview(showBackground = true)
 @Composable
-private fun RegistrationSuccessScreenPreview() {
+private fun EmailVerificationScreenPreview() {
     val dummyEventFlow = remember { kotlinx.coroutines.flow.MutableSharedFlow<Action>() }
     val snackbarHostState = remember { SnackbarHostState() }
 
     AppTheme(darkTheme = false) {
-        RegistrationSuccessContent(
-            email = "jan.kowalski@twojadomena.pl",
-            uiState = RegistrationSuccessState("123456"),
+        EmailVerificationContent(
+            uiState = EmailVerificationState("123456", "jan.kowalski@twojadomena.pl"),
             paddingValues = PaddingValues(0.dp),
             eventFlow = dummyEventFlow,
             snackbarHostState = snackbarHostState,

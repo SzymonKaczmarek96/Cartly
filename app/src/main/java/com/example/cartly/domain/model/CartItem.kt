@@ -4,17 +4,12 @@ import java.util.UUID
 import java.time.Instant
 
 data class CartItem(
-    val id: CartItemId,
+    val id: UUID,
     val item: Item,
     val quantity: Int,
     val isPurchased: Boolean,
-    val addedBy: UserId,
+    val addedBy: UUID,
     val createAt: Instant,
     val updateAt: Instant,
 
-)
-
-@JvmInline
-value class CartItemId(
-    val value: UUID
 )

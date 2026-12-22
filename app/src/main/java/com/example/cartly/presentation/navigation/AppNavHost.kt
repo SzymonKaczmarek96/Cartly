@@ -6,14 +6,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import com.example.cartly.findActivity
+import com.example.cartly.presentation.createaccount.CreateAccountNavEvent
 import com.example.cartly.presentation.createaccount.createAccountScreen
 import com.example.cartly.presentation.createaccount.navigateToCreateAccountScreen
+import com.example.cartly.presentation.emailverification.EmailVerificationNavEvent
+import com.example.cartly.presentation.emailverification.emailVerificationScreen
+import com.example.cartly.presentation.emailverification.navigateToEmailVerification
 import com.example.cartly.presentation.login.LoginDestination
-import com.example.cartly.presentation.login.LoginUiEvent
+import com.example.cartly.presentation.login.LoginNavEvent
 import com.example.cartly.presentation.login.loginScreen
 import com.example.cartly.presentation.login.navigateToLoginScreen
-import com.example.cartly.presentation.registrationsuccess.navigateToRegistrationSuccess
-import com.example.cartly.presentation.registrationsuccess.registrationSuccessScreen
 
 @Composable
 fun AppNavigation(){
@@ -27,31 +29,34 @@ fun AppNavigation(){
     ) {
 
         loginScreen(
-            onAction = { event ->
+            onNavigate = { event ->
                 when(event) {
-                    LoginUiEvent.CloseApp -> activity?.finish()
-                    LoginUiEvent.CreateAccount -> navController.navigateToCreateAccountScreen()
-                    LoginUiEvent.Login -> {}
+                    LoginNavEvent.CloseApp -> activity?.finish()
+                    LoginNavEvent.CreateAccount -> navController.navigateToCreateAccountScreen()
+                    LoginNavEvent.Login -> {}
                 }
             },
         )
         createAccountScreen(
-            onGoBack = {
-                navController.popBackStack()
+            onNavigate = { event ->
+                when(event) {
+                    CreateAccountNavEvent.Back -> navController.popBackStack()
+                    CreateAccountNavEvent.Login -> navController.popBackStack()
+                    is CreateAccountNavEvent.Verify -> navController.navigateToEmailVerification(email = event.email)
+                }
             },
-            onLoginClick = {
-                navController.navigateToRegistrationSuccess(null)
-            },
-            onBeginClick = { userEmail ->
-                navController.navigateToRegistrationSuccess(userEmail)
-            }
         )
-        registrationSuccessScreen(
-            onGoToLoginClick = { emailFromSuccessRegistration, isVerified ->
-                navController.navigateToLoginScreen(
-                    emailFromSuccessRegistration = emailFromSuccessRegistration,
-                    isVerified = isVerified ?: false
-                )
+        emailVerificationScreen(
+            onNavigate = { event ->
+                when(event) {
+                    EmailVerificationNavEvent.Login -> {}
+                    is EmailVerificationNavEvent.Verify ->
+                        navController.navigateToLoginScreen(
+                            emailFromSuccessRegistration = event.email,
+                            isVerified = event.isVerified ?: false
+                        )
+
+                }
             }
         )
     }

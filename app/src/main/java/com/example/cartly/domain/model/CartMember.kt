@@ -1,6 +1,8 @@
 package com.example.cartly.domain.model
 
+import java.util.UUID
+
 data class CartMember(
-    val userId: UserId,
+    val userId: UUID,
     val role: CartRole
 )

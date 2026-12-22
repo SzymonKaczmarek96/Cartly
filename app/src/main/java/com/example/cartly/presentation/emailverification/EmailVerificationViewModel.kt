@@ -1,4 +1,4 @@
-package com.example.cartly.presentation.registrationsuccess
+package com.example.cartly.presentation.emailverification
 
 import androidx.compose.material3.SnackbarDuration
 import androidx.lifecycle.ViewModel
@@ -19,12 +19,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @HiltViewModel
-internal class RegistrationSuccessViewModel @Inject constructor(
+internal class EmailVerificationViewModel @Inject constructor(
     private val verifyCodeUseCase: VerifyCodeUseCase,
     private val resendCodeUseCase: ResendCodeUseCase
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(RegistrationSuccessState(""))
+    private val _state = MutableStateFlow(EmailVerificationState("",""))
     val state = _state.asStateFlow()
 
     private val _event = MutableSharedFlow<Action>()
@@ -34,7 +34,7 @@ internal class RegistrationSuccessViewModel @Inject constructor(
         _state.value = _state.value.copy(code = code)
     }
 
-   internal fun verifyCode(){
+    internal fun verifyCode(){
         _state.update {
             it.copy(submissionResult = SubmissionResult.Loading)
         }
@@ -67,9 +67,15 @@ internal class RegistrationSuccessViewModel @Inject constructor(
         }
     }
 
-   internal fun resendCode(){
+    internal fun resendCode(){
         viewModelScope.launch(Dispatchers.IO) {
             resendCodeUseCase.invoke()
+        }
+    }
+
+    internal fun updateEmail(email:String){
+        _state.update { currentState ->
+            currentState.copy(email = email)
         }
     }
 
@@ -77,7 +83,4 @@ internal class RegistrationSuccessViewModel @Inject constructor(
         val code = _state.value.code
         return code.length == 6 && code.all { it.isDigit() }
     }
-
-
-
 }

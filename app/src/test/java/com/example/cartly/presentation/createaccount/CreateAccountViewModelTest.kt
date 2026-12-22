@@ -41,7 +41,7 @@ class CreateAccountViewModelTest {
 
     @Test
     fun `should set error when personalData rawInput is empty in validateEmptyFields`() {
-        viewModel.validateEmptyFields()
+        viewModel.validatePersonalDataFields()
 
         val state = viewModel.state.value
         assertTrue(state.personalData.isError)

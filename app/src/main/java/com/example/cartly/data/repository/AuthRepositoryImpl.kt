@@ -2,6 +2,7 @@ package com.example.cartly.data.repository
 
 import android.util.Log
 import com.example.cartly.Security.TokenStorage
+import com.example.cartly.data.network.CreateAccountResult
 import com.example.cartly.domain.repository.AuthRepository
 import com.example.cartly.data.network.service.AuthApiService
 import com.example.cartly.data.network.NetworkResult
@@ -21,7 +22,7 @@ class AuthRepositoryImpl @Inject constructor(
     ): NetworkResult {
         val loginRequest = LoginRequest(email, password)
         val response = try {
-            authApiService.login(loginRequest)
+             authApiService.login(loginRequest)
         } catch (e: Exception) {
             Log.d("AuthRepositoryImpl", "Network error occurred: ${e.message}")
             return NetworkResult.Error("Network error occurred: ${e.message}")
@@ -88,10 +89,13 @@ class AuthRepositoryImpl @Inject constructor(
         }
         Log.d("AuthRepositoryImpl", "Code verification failed")
         return NetworkResult.Error(response.errorBody()?.string() ?: "Unknown error")
-
     }
 
     override suspend fun resendCode(): NetworkResult {
+        TODO("Not yet implemented")
+    }
+
+    override suspend fun createAccount(): CreateAccountResult {
         TODO("Not yet implemented")
     }
 

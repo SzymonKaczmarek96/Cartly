@@ -6,7 +6,7 @@ import java.util.UUID
 data class Cart(
     val id: CartId,
     val name: String,
-    val ownerId: UserId,
+    val ownerId: UUID,
     val iconUri: String?,
     val members: Set<CartMember>,
     val items: List<CartItem>,
